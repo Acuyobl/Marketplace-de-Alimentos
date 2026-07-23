@@ -7,17 +7,21 @@ import { useRouter } from "next/navigation"
 type Product = {
   id: number; name: string; description: string; price: number; stock: number; unit: string;
   images: { url: string }[]; category: { id: number; name: string };
-  supplier: { id: string; avgRating: number; user: { name: string } }
+  supplier: { id: string; avgRating: number; totalReviews: number; user: { name: string } }
 }
+
+type ReviewData = { reviews: any[]; avgRating: number; totalReviews: number }
 
 export default function ProductDetail({ params }: { params: { id: string } }) {
   const [product, setProduct] = useState<Product | null>(null)
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const [user, setUser] = useState<any>(null)
+  const [reviews, setReviews] = useState<ReviewData | null>(null)
   const router = useRouter()
 
   useEffect(() => { api.get(`/api/v1/products/${params.id}`).then(r => setProduct(r)) }, [params.id])
+  useEffect(() => { api.get(`/api/v1/reviews/product/${params.id}`).then(setReviews).catch(() => {}) }, [params.id])
   useEffect(() => { const t = localStorage.getItem("token"); if (t) setUser({}) }, [])
 
   const addToCart = async () => {
@@ -72,6 +76,9 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
           <div className="mt-4 flex items-center gap-2 text-sm">
             <span className="text-gray-500">Vendido por:</span>
             <a href={`/supplier/${product.supplier.id}`} className="text-brand-600 font-medium hover:underline">{product.supplier.user.name}</a>
+            {reviews && reviews.totalReviews > 0 && (
+              <span className="text-yellow-500 ml-2">★ {reviews.avgRating.toFixed(1)} ({reviews.totalReviews})</span>
+            )}
           </div>
 
           <div className="mt-6 border-t border-gray-100 pt-6">
@@ -87,9 +94,7 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
 
             <button
               onClick={addToCart}
-              className={`mt-6 w-full sm:w-auto btn-primary text-base flex items-center justify-center gap-2 ${
-                added ? "!bg-green-500" : ""
-              }`}
+              className={`mt-6 w-full sm:w-auto btn-primary text-base flex items-center justify-center gap-2 ${added ? "!bg-green-500" : ""}`}
             >
               {added ? (
                 <>✓ Agregado al carrito</>
@@ -105,6 +110,44 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
           </div>
         </div>
       </div>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold text-gray-900 mb-6">
+          Reseñas {reviews && <span className="text-gray-400 font-normal">({reviews.totalReviews})</span>}
+        </h2>
+        {reviews && reviews.reviews.length > 0 ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="flex items-center text-yellow-500 text-2xl">
+                {[1,2,3,4,5].map(s => (
+                  <span key={s} className={s <= Math.round(reviews.avgRating) ? "" : "text-gray-300"}>★</span>
+                ))}
+              </div>
+              <span className="text-lg font-semibold text-gray-900">{reviews.avgRating.toFixed(1)}</span>
+              <span className="text-gray-400">({reviews.totalReviews} reseñas)</span>
+            </div>
+            {reviews.reviews.map((r: any) => (
+              <div key={r.id} className="card p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-gray-900">{r.user?.name || "Anónimo"}</span>
+                    <div className="flex text-yellow-500 text-sm">
+                      {[1,2,3,4,5].map(s => <span key={s} className={s <= r.rating ? "" : "text-gray-300"}>★</span>)}
+                    </div>
+                  </div>
+                  <span className="text-xs text-gray-400">{new Date(r.createdAt).toLocaleDateString("es-CR")}</span>
+                </div>
+                {r.title && <p className="font-medium text-gray-800 mt-2">{r.title}</p>}
+                {r.comment && <p className="text-sm text-gray-600 mt-1">{r.comment}</p>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="card p-8 text-center text-gray-400">
+            <p>Este producto aún no tiene reseñas</p>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
