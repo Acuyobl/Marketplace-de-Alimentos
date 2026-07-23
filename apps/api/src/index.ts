@@ -6,6 +6,9 @@ import productRoutes from "./routes/products"
 import cartRoutes from "./routes/cart"
 import orderRoutes from "./routes/orders"
 import paymentRoutes from "./routes/payments"
+import adminRoutes from "./routes/admin"
+import supplierRoutes from "./routes/supplier"
+import notificationRoutes from "./routes/notifications"
 
 const app = express()
 const port = process.env.PORT || 4000
@@ -23,6 +26,9 @@ app.use("/api/v1/products", productRoutes)
 app.use("/api/v1/cart", cartRoutes)
 app.use("/api/v1/orders", orderRoutes)
 app.use("/api/v1/payments", paymentRoutes)
+app.use("/api/v1/admin", adminRoutes)
+app.use("/api/v1/supplier", supplierRoutes)
+app.use("/api/v1/notifications", notificationRoutes)
 
 app.listen(port, () => {
   console.log(`API running at http://localhost:${port}`)

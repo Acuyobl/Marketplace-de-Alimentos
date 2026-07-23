@@ -18,6 +18,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="flex items-center gap-4 text-sm">
               <a href="/cart" className="hover:text-primary-600">Carrito</a>
               <a href="/orders" className="hover:text-primary-600">Órdenes</a>
+              <a href="/supplier" className="hover:text-primary-600">Vender</a>
+              <a href="/admin" className="hover:text-primary-600">Admin</a>
               <a href="/login" className="hover:text-primary-600">Ingresar</a>
             </div>
           </div>

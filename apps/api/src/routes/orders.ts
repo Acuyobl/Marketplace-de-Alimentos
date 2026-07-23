@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express"
 import { prisma } from "../lib/prisma"
 import { authenticate } from "../middleware/auth"
+import { createNotification } from "./notifications"
 
 const router = Router()
 
@@ -77,6 +78,15 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
     })
   }
 
+  await createNotification(req.user!.userId, "order_created", `Orden ${orderNumber} creada`, `Tu orden por ₡${total.toLocaleString()} ha sido creada.`)
+  const uniqueSuppliers = [...new Set(cart.items.map((i) => i.product.supplierId))]
+  for (const sid of uniqueSuppliers) {
+    const s = await prisma.supplier.findUnique({ where: { id: sid } })
+    if (s) {
+      await createNotification(s.userId, "new_order", `Nuevo pedido ${orderNumber}`, `Tienes un nuevo pedido en tu tienda.`)
+    }
+  }
+
   return res.status(201).json({ success: true, data: order })
 })
 
@@ -149,6 +159,8 @@ router.patch("/:id/cancel", authenticate, async (req: Request, res: Response) =>
       data: { stock: { increment: Number(item.quantity) } },
     })
   }
+
+  await createNotification(req.user!.userId, "order_cancelled", `Orden ${order.orderNumber} cancelada`, `Tu orden ha sido cancelada.`)
 
   return res.json({ success: true, data: null })
 })
