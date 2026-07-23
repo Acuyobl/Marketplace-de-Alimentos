@@ -1,0 +1,109 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { api } from "@/lib/api"
+import { useRouter } from "next/navigation"
+
+type Product = {
+  id: number; name: string; description: string; price: number; stock: number; unit: string;
+  images: { url: string }[]; category: { name: string }; supplier: { id: number; name: string }
+}
+
+export default function ProductDetail({ params }: { params: { id: string } }) {
+  const [product, setProduct] = useState<Product | null>(null)
+  const [qty, setQty] = useState(1)
+  const [added, setAdded] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const router = useRouter()
+
+  useEffect(() => { api.get(`/api/products/${params.id}`).then(r => setProduct(r.data)) }, [params.id])
+  useEffect(() => { const t = localStorage.getItem("token"); if (t) setUser({}) }, [])
+
+  const addToCart = async () => {
+    const token = localStorage.getItem("token")
+    if (!token) return router.push("/login")
+    await api.post("/api/cart", { productId: Number(params.id), quantity: qty })
+    setAdded(true)
+    setTimeout(() => setAdded(false), 2000)
+  }
+
+  if (!product) return (
+    <div className="max-w-4xl mx-auto px-4 py-16">
+      <div className="card p-8 animate-pulse space-y-4">
+        <div className="bg-gray-200 rounded-2xl h-64" />
+        <div className="bg-gray-200 rounded h-6 w-1/3" />
+        <div className="bg-gray-200 rounded h-4 w-2/3" />
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <nav className="text-sm text-gray-400 mb-6">
+        <a href="/" className="hover:text-brand-600">Productos</a>
+        <span className="mx-2">/</span>
+        <span className="text-gray-600">{product.category.name}</span>
+        <span className="mx-2">/</span>
+        <span className="text-gray-900 font-medium">{product.name}</span>
+      </nav>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl h-80 sm:h-96 flex items-center justify-center overflow-hidden">
+          {product.images?.[0] ? (
+            <img src={product.images[0].url} alt={product.name} className="w-full h-full object-cover" />
+          ) : (
+            <svg className="w-20 h-20 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          )}
+        </div>
+
+        <div>
+          <span className="badge-green">{product.category.name}</span>
+          <h1 className="text-3xl font-bold text-gray-900 mt-3">{product.name}</h1>
+          <p className="text-gray-500 mt-2">{product.description}</p>
+
+          <div className="mt-6 flex items-baseline gap-2">
+            <span className="text-4xl font-bold text-gray-900">₡{Number(product.price).toLocaleString("es-CR")}</span>
+            <span className="text-gray-400 text-lg">/{product.unit}</span>
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 text-sm">
+            <span className="text-gray-500">Vendido por:</span>
+            <a href={`/supplier/${product.supplier.id}`} className="text-brand-600 font-medium hover:underline">{product.supplier.name}</a>
+          </div>
+
+          <div className="mt-6 border-t border-gray-100 pt-6">
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-medium text-gray-700">Cantidad:</span>
+              <div className="flex items-center border-2 border-gray-200 rounded-xl">
+                <button onClick={() => qty > 1 && setQty(q => q - 1)} className="px-4 py-2 text-gray-500 hover:text-brand-600 transition-colors">−</button>
+                <span className="px-4 py-2 font-medium text-gray-900 min-w-[3rem] text-center">{qty}</span>
+                <button onClick={() => qty < product.stock && setQty(q => q + 1)} className="px-4 py-2 text-gray-500 hover:text-brand-600 transition-colors">+</button>
+              </div>
+              <span className="text-sm text-gray-400">({product.stock} disponibles)</span>
+            </div>
+
+            <button
+              onClick={addToCart}
+              className={`mt-6 w-full sm:w-auto btn-primary text-base flex items-center justify-center gap-2 ${
+                added ? "!bg-green-500" : ""
+              }`}
+            >
+              {added ? (
+                <>✓ Agregado al carrito</>
+              ) : (
+                <>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
+                  </svg>
+                  Agregar al carrito
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

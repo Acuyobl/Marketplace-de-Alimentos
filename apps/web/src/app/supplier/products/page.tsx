@@ -1,82 +1,105 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { api } from "@/lib/api"
+import { useRouter } from "next/navigation"
 
-interface Product { id: string; name: string; slug: string; price: number; stock: number; unitType: string; isActive: boolean; category: { name: string }; _count: { orderItems: number } }
+type Product = { id: number; name: string; price: number; stock: number; unit: string; category: { name: string } }
 
-export default function SupplierProductsPage() {
+export default function SupplierProducts() {
   const router = useRouter()
   const [products, setProducts] = useState<Product[]>([])
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ name: "", slug: "", categoryId: "", price: 0, unitType: "unidad", stock: 0 })
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+  const [form, setForm] = useState({ name: "", description: "", price: "", categoryId: "", stock: "", unit: "kg" })
+  const [categories, setCategories] = useState<any[]>([])
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
+  useEffect(() => {
+    const token = localStorage.getItem("token")
+    if (!token) return router.push("/login")
+    api.get("/api/categories").then(r => setCategories(r.data)).catch(() => {})
+    api.get("/api/supplier/products").then(r => setProducts(r.data)).catch(() => {})
+  }, [router])
 
-  async function load() {
-    if (!token) return
-    const [pRes, cRes] = await Promise.all([
-      fetch("http://localhost:4000/api/v1/supplier/products", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      api.categories.list(),
-    ])
-    if (pRes.success) setProducts(pRes.data)
-    setCategories(cRes as { id: string; name: string }[])
-  }
-
-  useEffect(() => { if (!localStorage.getItem("token")) router.push("/login"); else load() }, [])
-
-  async function createProduct() {
-    await fetch("http://localhost:4000/api/v1/products", {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(form),
-    })
+  const createProduct = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await api.post("/api/products", { ...form, price: Number(form.price), stock: Number(form.stock), categoryId: Number(form.categoryId) })
     setShowForm(false)
-    setForm({ name: "", slug: "", categoryId: "", price: 0, unitType: "unidad", stock: 0 })
-    load()
+    setForm({ name: "", description: "", price: "", categoryId: "", stock: "", unit: "kg" })
+    api.get("/api/supplier/products").then(r => setProducts(r.data)).catch(() => {})
   }
 
   return (
-    <main className="max-w-4xl mx-auto p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <div><a href="/supplier" className="text-sm text-primary-600">&larr; Dashboard</a><h1 className="text-2xl font-bold text-primary-700">Mis Productos</h1></div>
-        <button onClick={() => setShowForm(!showForm)} className="bg-primary-600 text-white px-4 py-2 rounded hover:bg-primary-700">
-          {showForm ? "Cancelar" : "Nuevo Producto"}
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Mis productos</h1>
+          <p className="text-sm text-gray-400 mt-1">Gestiona tu catálogo de productos</p>
+        </div>
+        <button onClick={() => setShowForm(!showForm)} className="btn-primary text-sm">
+          {showForm ? "Cancelar" : "+ Nuevo producto"}
         </button>
       </div>
 
       {showForm && (
-        <div className="border rounded p-4 bg-white space-y-3">
-          <input placeholder="Nombre" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
-            className="w-full border rounded px-3 py-2" />
-          <input placeholder="Slug" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} className="w-full border rounded px-3 py-2" />
-          <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className="w-full border rounded px-3 py-2">
-            <option value="">Seleccionar categoría</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <div className="flex gap-2">
-            <input type="number" placeholder="Precio" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="flex-1 border rounded px-3 py-2" />
-            <select value={form.unitType} onChange={(e) => setForm({ ...form, unitType: e.target.value })} className="border rounded px-3 py-2">
-              {["unidad", "kilogramo", "libra", "litro", "caja", "paquete", "saco", "docena"].map((u) => <option key={u} value={u}>{u}</option>)}
+        <form onSubmit={createProduct} className="card p-6 mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+            <input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+            <select className="input" value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })} required>
+              <option value="">Seleccionar</option>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
-          <input type="number" placeholder="Stock" value={form.stock} onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })} className="w-full border rounded px-3 py-2" />
-          <button onClick={createProduct} className="bg-primary-600 text-white px-4 py-2 rounded hover:bg-primary-700">Crear</button>
-        </div>
+          <div className="sm:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+            <textarea className="input" rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Precio (₡)</label>
+            <input className="input" type="number" min="0" step="0.01" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Unidad</label>
+            <select className="input" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}>
+              <option value="kg">Kg</option>
+              <option value="g">Gramo</option>
+              <option value="unidad">Unidad</option>
+              <option value="litro">Litro</option>
+              <option value="caja">Caja</option>
+              <option value="docena">Docena</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+            <input className="input" type="number" min="0" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} required />
+          </div>
+          <div className="flex items-end">
+            <button className="btn-primary">Guardar producto</button>
+          </div>
+        </form>
       )}
 
-      <div className="space-y-2">
-        {products.map((p) => (
-          <div key={p.id} className="flex items-center justify-between border rounded p-3 bg-white">
-            <div>
-              <p className="font-medium">{p.name}</p>
-              <p className="text-sm text-gray-500">₡{p.price.toLocaleString()} · Stock: {p.stock} · {p.unitType} · {p.category?.name} · {p._count?.orderItems} vendidos</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {products.map(p => (
+          <div key={p.id} className="card p-4">
+            <span className="badge-blue text-xs">{p.category.name}</span>
+            <h3 className="font-semibold text-gray-900 mt-2">{p.name}</h3>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-bold text-lg text-gray-900">₡{Number(p.price).toLocaleString("es-CR")}</span>
+              <span className="text-sm text-gray-400">/{p.unit}</span>
             </div>
-            <p className={`text-sm font-medium ${p.isActive ? "text-green-600" : "text-red-600"}`}>{p.isActive ? "Activo" : "Inactivo"}</p>
+            <p className="text-sm text-gray-400 mt-1">Stock: {p.stock}</p>
           </div>
         ))}
+        {products.length === 0 && !showForm && (
+          <div className="sm:col-span-2 lg:col-span-3 text-center py-16 text-gray-400">
+            No tienes productos. Crea tu primer producto.
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   )
 }

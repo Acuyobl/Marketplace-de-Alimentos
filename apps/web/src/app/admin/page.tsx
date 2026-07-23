@@ -1,54 +1,55 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { api } from "@/lib/api"
 
-interface SalesReport {
-  totalOrders: number
-  totalRevenue: number
-  ordersByStatus: { status: string; _count: number }[]
-  recentOrders: { orderNumber: string; total: number; status: string; createdAt: string; user: { name: string } }[]
-}
-
-export default function AdminPage() {
-  const router = useRouter()
-  const [report, setReport] = useState<SalesReport | null>(null)
+export default function Admin() {
+  const [reports, setReports] = useState<any>(null)
 
   useEffect(() => {
     const token = localStorage.getItem("token")
-    if (!token) return void router.push("/login")
-    fetch("http://localhost:4000/api/v1/admin/reports/sales", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json()).then((d) => { if (!d.success) router.push("/"); else setReport(d.data) }).catch(() => {})
+    if (!token) return
+    api.get("/api/admin/reports/sales").then(r => setReports(r.data)).catch(() => {})
   }, [])
 
-  if (!report) return <main className="p-8 text-center"><p className="text-gray-500">Cargando...</p></main>
-
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-6">
-      <h1 className="text-2xl font-bold text-primary-700">Panel de Administración</h1>
-
-      <div className="grid grid-cols-3 gap-4">
-        <div className="border rounded p-4 bg-white"><p className="text-sm text-gray-500">Órdenes totales</p><p className="text-2xl font-bold">{report.totalOrders}</p></div>
-        <div className="border rounded p-4 bg-white"><p className="text-sm text-gray-500">Ingresos totales</p><p className="text-2xl font-bold">₡{Number(report.totalRevenue).toLocaleString()}</p></div>
-        <div className="border rounded p-4 bg-white"><p className="text-sm text-gray-500">Por estado</p>{report.ordersByStatus?.map((s) => <p key={s.status} className="text-sm">{s.status}: {s._count}</p>)}</div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center gap-3 mb-8">
+        <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white font-bold">A</div>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Panel Administrativo</h1>
+          <p className="text-sm text-gray-400">Gestión del marketplace</p>
+        </div>
       </div>
 
-      <div className="flex gap-4">
-        <a href="/admin/users" className="flex-1 border rounded p-4 bg-white text-center hover:shadow-md">Usuarios</a>
-        <a href="/admin/products" className="flex-1 border rounded p-4 bg-white text-center hover:shadow-md">Productos</a>
-        <a href="/admin/orders" className="flex-1 border rounded p-4 bg-white text-center hover:shadow-md">Órdenes</a>
-      </div>
+      {reports && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: "Ventas totales", value: `₡${Number(reports.totalSales).toLocaleString("es-CR")}`, color: "from-brand-500 to-brand-600" },
+            { label: "Órdenes", value: reports.totalOrders, color: "from-blue-500 to-blue-600" },
+            { label: "Usuarios", value: reports.totalUsers, color: "from-purple-500 to-purple-600" },
+            { label: "Proveedores", value: reports.totalSuppliers, color: "from-warm-500 to-warm-600" },
+          ].map(s => (
+            <div key={s.label} className={`card p-5 bg-gradient-to-br ${s.color} text-white`}>
+              <p className="text-sm opacity-90">{s.label}</p>
+              <p className="text-2xl font-bold mt-1">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div className="border rounded bg-white p-4">
-        <h2 className="font-semibold mb-2">Últimas órdenes</h2>
-        {report.recentOrders?.map((o) => (
-          <div key={o.orderNumber} className="flex justify-between py-1 text-sm border-b last:border-0">
-            <span>{o.orderNumber} - {o.user?.name}</span>
-            <span className={o.status === "cancelled" ? "text-red-600" : "text-green-600"}>{o.status}</span>
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { href: "/admin/users", label: "Usuarios", desc: "Gestionar usuarios y roles", color: "border-l-brand-500" },
+          { href: "/admin/products", label: "Productos", desc: "Administrar catálogo", color: "border-l-brand-600" },
+          { href: "/admin/orders", label: "Órdenes", desc: "Ver y actualizar órdenes", color: "border-l-blue-500" },
+        ].map(link => (
+          <a key={link.href} href={link.href} className={`card p-5 border-l-4 ${link.color} group`}>
+            <p className="font-semibold text-gray-900 group-hover:text-brand-600 transition-colors">{link.label}</p>
+            <p className="text-sm text-gray-400 mt-1">{link.desc}</p>
+          </a>
         ))}
       </div>
-    </main>
+    </div>
   )
 }

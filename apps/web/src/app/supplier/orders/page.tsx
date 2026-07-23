@@ -1,46 +1,54 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { api } from "@/lib/api"
 import { useRouter } from "next/navigation"
 
-interface OrderItem {
-  id: string; product: { name: string; slug: string }; order: { orderNumber: string; status: string; createdAt: string; user: { name: string } }
-  quantity: number; unitPrice: number; subtotal: number
-}
+type Order = { id: number; status: string; total: string; quantity: number; user: { name: string }; product: { name: string }; createdAt: string }
 
-export default function SupplierOrdersPage() {
+export default function SupplierOrders() {
   const router = useRouter()
-  const [items, setItems] = useState<OrderItem[]>([])
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
+  const [orders, setOrders] = useState<Order[]>([])
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) return void router.push("/login")
-    fetch("http://localhost:4000/api/v1/supplier/orders", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json()).then((d) => { if (d.success) setItems(d.data) }).catch(() => {})
-  }, [])
+    const token = localStorage.getItem("token")
+    if (!token) return router.push("/login")
+    api.get("/api/supplier/orders").then(r => setOrders(r.data)).catch(() => {})
+  }, [router])
 
   return (
-    <main className="max-w-4xl mx-auto p-4 space-y-4">
-      <a href="/supplier" className="text-sm text-primary-600">&larr; Dashboard</a>
-      <h1 className="text-2xl font-bold text-primary-700">Pedidos Recibidos</h1>
-      {items.length === 0 ? <p className="text-gray-500">No hay pedidos aún.</p> : (
-        <div className="space-y-2">
-          {items.map((item) => (
-            <div key={item.id} className="border rounded p-3 bg-white flex items-center justify-between">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center gap-2 mb-8">
+        <a href="/supplier" className="text-sm text-gray-400 hover:text-brand-600">Dashboard</a>
+        <span className="text-sm text-gray-400">/</span>
+        <h1 className="text-2xl font-bold text-gray-900">Pedidos recibidos</h1>
+      </div>
+
+      {orders.length === 0 ? (
+        <div className="card p-12 text-center">
+          <svg className="mx-auto w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <p className="mt-4 text-gray-500 text-lg">No tienes pedidos aún</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {orders.map(o => (
+            <a key={o.id} href={`/orders/${o.id}`} className="card p-5 flex items-center justify-between group">
               <div>
-                <p className="font-medium">{item.product.name}</p>
-                <p className="text-sm text-gray-500">{item.order.orderNumber} · {item.order.user?.name} · x{item.quantity}</p>
+                <p className="font-semibold text-gray-900 group-hover:text-brand-600 transition-colors">
+                  {o.product.name} × {o.quantity}
+                </p>
+                <p className="text-sm text-gray-400">Cliente: {o.user.name} · {new Date(o.createdAt).toLocaleDateString("es-CR")}</p>
               </div>
               <div className="text-right">
-                <p className="font-medium">₡{item.subtotal.toLocaleString()}</p>
-                <p className={`text-sm ${item.order.status === "cancelled" ? "text-red-600" : item.order.status === "delivered" ? "text-green-600" : "text-yellow-600"}`}>
-                  {item.order.status}
-                </p>
+                <p className="font-bold text-gray-900">₡{Number(o.total).toLocaleString("es-CR")}</p>
+                <span className="badge text-xs capitalize">{o.status}</span>
               </div>
-            </div>
+            </a>
           ))}
         </div>
       )}
-    </main>
+    </div>
   )
 }

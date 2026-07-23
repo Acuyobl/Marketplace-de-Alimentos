@@ -1,63 +1,71 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { api } from "@/lib/api"
 
-interface Order { id: string; orderNumber: string; status: string; total: number; createdAt: string; user: { name: string; email: string }; _count: { items: number } }
+type Order = { id: number; status: string; total: string; user: { name: string }; createdAt: string }
 
-const statuses = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]
+const STATUSES = ["pending", "confirmed", "preparing", "shipped", "delivered", "cancelled"]
 
-export default function AdminOrdersPage() {
-  const router = useRouter()
+export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState("")
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
+  const fetch = () => { api.get(`/api/admin/orders${filter ? `?status=${filter}` : ""}`).then(r => setOrders(r.data)).catch(() => {}) }
+  useEffect(() => { fetch() }, [filter])
 
-  function load() {
-    if (!token) return
-    const url = filter ? `http://localhost:4000/api/v1/admin/orders?status=${filter}` : "http://localhost:4000/api/v1/admin/orders"
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json()).then((d) => { if (d.success) setOrders(d.data) }).catch(() => {})
-  }
-
-  useEffect(() => { if (!localStorage.getItem("token")) router.push("/login"); else load() }, [filter])
-
-  async function updateStatus(id: string, status: string) {
-    await fetch(`http://localhost:4000/api/v1/admin/orders/${id}/status`, {
-      method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status }),
-    })
-    load()
+  const updateStatus = async (id: number, status: string) => {
+    await api.patch(`/api/admin/orders/${id}/status`, { status })
+    fetch()
   }
 
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-4">
-      <a href="/admin" className="text-sm text-primary-600">&larr; Volver al panel</a>
-      <h1 className="text-2xl font-bold text-primary-700">Órdenes</h1>
-      <select value={filter} onChange={(e) => setFilter(e.target.value)} className="border rounded px-3 py-2">
-        <option value="">Todas</option>
-        {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-      </select>
-      <div className="space-y-2">
-        {orders.map((o) => (
-          <div key={o.id} className="border rounded p-3 bg-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{o.orderNumber}</p>
-                <p className="text-sm text-gray-500">{o.user?.name} · ₡{o.total.toLocaleString()} · {o._count.items} items</p>
-              </div>
-              <p className={`font-medium text-sm ${o.status === "cancelled" ? "text-red-600" : o.status === "delivered" ? "text-green-600" : "text-yellow-600"}`}>{o.status}</p>
-            </div>
-            <div className="flex gap-2 mt-2">
-              {statuses.filter((s) => s !== o.status).map((s) => (
-                <button key={s} onClick={() => updateStatus(o.id, s)}
-                  className="text-xs px-2 py-1 border rounded hover:bg-gray-100">{s}</button>
-              ))}
-            </div>
-          </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center gap-2 mb-8">
+        <a href="/admin" className="text-sm text-gray-400 hover:text-brand-600">Admin</a>
+        <span className="text-sm text-gray-400">/</span>
+        <h1 className="text-2xl font-bold text-gray-900">Órdenes</h1>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-6">
+        <button onClick={() => setFilter("")} className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${!filter ? "bg-brand-600 text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-brand-50"}`}>Todas</button>
+        {STATUSES.map(s => (
+          <button key={s} onClick={() => setFilter(s)} className={`px-3 py-1.5 rounded-full text-sm font-medium capitalize transition-all ${filter === s ? "bg-brand-600 text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-brand-50"}`}>{s}</button>
         ))}
       </div>
-    </main>
+
+      <div className="card overflow-hidden">
+        <table className="w-full">
+          <thead className="bg-gray-50 border-b border-gray-100">
+            <tr>
+              {["#", "Cliente", "Total", "Estado", "Fecha", "Acción"].map(h => (
+                <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {orders.map(o => (
+              <tr key={o.id} className="hover:bg-gray-50/50">
+                <td className="px-4 py-3 font-medium text-gray-900">#{o.id}</td>
+                <td className="px-4 py-3 text-sm text-gray-600">{o.user.name}</td>
+                <td className="px-4 py-3 font-medium">₡{Number(o.total).toLocaleString("es-CR")}</td>
+                <td className="px-4 py-3"><span className="badge !px-2.5 !py-1 text-xs capitalize">{o.status}</span></td>
+                <td className="px-4 py-3 text-sm text-gray-400">{new Date(o.createdAt).toLocaleDateString("es-CR")}</td>
+                <td className="px-4 py-3">
+                  <select
+                    value={o.status}
+                    onChange={e => updateStatus(o.id, e.target.value)}
+                    className="text-sm border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-200"
+                  >
+                    {STATUSES.map(s => <option key={s} value={s} className="capitalize">{s}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {orders.length === 0 && <p className="text-center text-gray-400 py-8">No hay órdenes</p>}
+      </div>
+    </div>
   )
 }

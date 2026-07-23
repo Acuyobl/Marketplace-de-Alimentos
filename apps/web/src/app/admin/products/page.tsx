@@ -1,43 +1,49 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { api } from "@/lib/api"
 
-interface Product { id: string; name: string; slug: string; price: number; stock: number; isActive: boolean; category: { name: string }; supplier: { user: { name: string } } }
+type Product = { id: number; name: string; price: number; stock: number; isActive: boolean; category: { name: string }; supplier: { user: { name: string } } }
 
-export default function AdminProductsPage() {
-  const router = useRouter()
+export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
 
   useEffect(() => {
-    if (!token) return void router.push("/login")
-    fetch("http://localhost:4000/api/v1/admin/suppliers", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json()).then((d) => {
-        if (!d.success) router.push("/")
-        else {
-          const all: Product[] = []
-          d.data.forEach((s: { products: Product[] }) => all.push(...(s as unknown as { _count: { products: number } } as Record<string, unknown>) as unknown as Product[]))
-        }
-      }).catch(() => {})
-    api.products.list().then((d) => setProducts(d as Product[])).catch(() => {})
+    api.get("/api/products?limit=100").then(r => setProducts(r.data)).catch(() => {})
   }, [])
 
   return (
-    <main className="max-w-5xl mx-auto p-4 space-y-4">
-      <a href="/admin" className="text-sm text-primary-600">&larr; Volver al panel</a>
-      <h1 className="text-2xl font-bold text-primary-700">Productos</h1>
-      <div className="space-y-2">
-        {products.map((p) => (
-          <div key={p.id} className="flex items-center justify-between border rounded p-3 bg-white">
-            <div>
-              <p className="font-medium">{p.name}</p>
-              <p className="text-sm text-gray-500">₡{p.price.toLocaleString()} · Stock: {p.stock} · {p.isActive ? "Activo" : "Inactivo"}</p>
-            </div>
-          </div>
-        ))}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center gap-2 mb-8">
+        <a href="/admin" className="text-sm text-gray-400 hover:text-brand-600">Admin</a>
+        <span className="text-sm text-gray-400">/</span>
+        <h1 className="text-2xl font-bold text-gray-900">Productos</h1>
       </div>
-    </main>
+
+      <div className="card overflow-hidden">
+        <table className="w-full">
+          <thead className="bg-gray-50 border-b border-gray-100">
+            <tr>
+              {["Producto", "Proveedor", "Categoría", "Precio", "Stock", "Estado"].map(h => (
+                <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {products.map(p => (
+              <tr key={p.id} className="hover:bg-gray-50/50">
+                <td className="px-4 py-3 font-medium text-gray-900">{p.name}</td>
+                <td className="px-4 py-3 text-sm text-gray-500">{p.supplier?.user?.name || "—"}</td>
+                <td className="px-4 py-3"><span className="badge-blue text-xs">{p.category?.name || "—"}</span></td>
+                <td className="px-4 py-3 font-medium">₡{Number(p.price).toLocaleString("es-CR")}</td>
+                <td className="px-4 py-3 text-sm text-gray-500">{p.stock}</td>
+                <td className="px-4 py-3"><span className={p.isActive ? "badge-green" : "badge-red"}>{p.isActive ? "Activo" : "Inactivo"}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {products.length === 0 && <p className="text-center text-gray-400 py-8">No hay productos</p>}
+      </div>
+    </div>
   )
 }
