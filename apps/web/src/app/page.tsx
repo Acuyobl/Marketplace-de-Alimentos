@@ -6,7 +6,8 @@ import { api } from "@/lib/api"
 type Category = { id: number; name: string; description: string | null }
 type Product = {
   id: number; name: string; description: string; price: number; images: { url: string }[];
-  category: { id: number; name: string }; stock: number; unit: string; supplier: { name: string }
+  category: { id: number; name: string }; stock: number; unit: string;
+  supplier: { id: string; avgRating: number; user: { name: string } }
 }
 
 export default function Home() {
@@ -109,7 +110,7 @@ export default function Home() {
                 </div>
                 <span className="text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full">{p.category.name}</span>
                 <h3 className="font-semibold text-gray-900 mt-1.5 text-sm sm:text-base group-hover:text-brand-600 transition-colors truncate">{p.name}</h3>
-                <p className="text-xs text-gray-400 mt-0.5">{p.supplier.name}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{p.supplier?.user?.name}</p>
                 <div className="mt-2 flex items-center justify-between">
                   <span className="font-bold text-lg text-gray-900">₡{Number(p.price).toLocaleString("es-CR")}</span>
                   <span className="text-xs text-gray-400">/{p.unit}</span>

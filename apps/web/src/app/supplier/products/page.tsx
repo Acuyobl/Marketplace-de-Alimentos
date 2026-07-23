@@ -22,7 +22,11 @@ export default function SupplierProducts() {
 
   const createProduct = async (e: React.FormEvent) => {
     e.preventDefault()
-    await api.post("/api/v1/products", { ...form, price: Number(form.price), stock: Number(form.stock), categoryId: Number(form.categoryId) })
+    await api.post("/api/v1/products", {
+      name: form.name, description: form.description,
+      price: Number(form.price), stock: Number(form.stock),
+      categoryId: Number(form.categoryId), unitType: form.unit,
+    })
     setShowForm(false)
     setForm({ name: "", description: "", price: "", categoryId: "", stock: "", unit: "kg" })
     api.get("/api/v1/supplier/products").then(r => setProducts(r)).catch(() => {})

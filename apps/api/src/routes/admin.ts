@@ -76,17 +76,19 @@ router.patch("/orders/:id/status", async (req: Request, res: Response) => {
 
 router.get("/reports/sales", async (_req: Request, res: Response) => {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-  const [totalOrders, totalRevenue, ordersByStatus, recentOrders] = await Promise.all([
+  const [totalOrders, totalRevenue, ordersByStatus, recentOrders, totalUsers, totalSuppliers] = await Promise.all([
     prisma.order.count(),
     prisma.order.aggregate({ _sum: { total: true }, where: { status: { not: "cancelled" } } }),
     prisma.order.groupBy({ by: ["status"], _count: true }),
     prisma.order.findMany({ where: { createdAt: { gte: thirtyDaysAgo } }, orderBy: { createdAt: "desc" }, take: 5,
       include: { user: { select: { name: true } } },
     }),
+    prisma.user.count(),
+    prisma.supplier.count(),
   ])
   return res.json({
     success: true,
-    data: { totalOrders, totalRevenue: totalRevenue._sum.total || 0, ordersByStatus, recentOrders },
+    data: { totalSales: totalRevenue._sum.total || 0, totalOrders, totalUsers, totalSuppliers, ordersByStatus, recentOrders },
   })
 })
 

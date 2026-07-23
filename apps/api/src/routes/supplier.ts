@@ -13,8 +13,9 @@ router.get("/dashboard", async (req: Request, res: Response) => {
   const supplier = await getSupplier(req.user!.userId)
   if (!supplier) return res.status(403).json({ success: false, error: { code: "NOT_A_SUPPLIER", message: "No eres proveedor" } })
 
-  const [totalProducts, totalOrders, totalRevenue, recentOrders] = await Promise.all([
+  const [totalProducts, activeProducts, totalOrders, totalRevenue, recentOrders] = await Promise.all([
     prisma.product.count({ where: { supplierId: supplier.id } }),
+    prisma.product.count({ where: { supplierId: supplier.id, isActive: true } }),
     prisma.orderItem.count({ where: { supplierId: supplier.id } }),
     prisma.orderItem.aggregate({ _sum: { subtotal: true }, where: { supplierId: supplier.id } }),
     prisma.orderItem.findMany({
@@ -28,7 +29,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
     success: true,
     data: {
       supplier,
-      stats: { totalProducts, totalOrders, totalRevenue: totalRevenue._sum.subtotal || 0 },
+      stats: { totalProducts, activeProducts, totalOrders, totalRevenue: totalRevenue._sum.subtotal || 0 },
       recentOrders,
     },
   })

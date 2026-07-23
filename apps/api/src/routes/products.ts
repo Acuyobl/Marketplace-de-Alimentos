@@ -31,6 +31,7 @@ router.get("/", async (req: Request, res: Response) => {
     prisma.product.findMany({
       where,
       include: {
+        category: true,
         images: { where: { isPrimary: true }, take: 1 },
         supplier: { select: { id: true, avgRating: true, user: { select: { name: true } } } },
       },
@@ -84,9 +85,9 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
       supplierId: supplier.id,
       categoryId,
       name,
-      slug,
+      slug: slug || name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now(),
       price,
-      unitType,
+      unitType: unitType || "kg",
       description,
       stock: stock ?? 0,
       sku,

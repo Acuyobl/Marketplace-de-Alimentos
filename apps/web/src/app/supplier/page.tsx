@@ -13,7 +13,7 @@ export default function Supplier() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    api.get("/api/v1/supplier/dashboard").then(r => setStats(r)).catch(() => {})
+    api.get("/api/v1/supplier/dashboard").then(r => setStats(r.stats)).catch(() => {})
   }, [router])
 
   return (

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 
 type Product = {
   id: number; name: string; description: string; price: number; stock: number; unit: string;
-  images: { url: string }[]; category: { name: string }; supplier: { id: number; name: string }
+  images: { url: string }[]; category: { id: number; name: string };
+  supplier: { id: string; avgRating: number; user: { name: string } }
 }
 
 export default function ProductDetail({ params }: { params: { id: string } }) {
@@ -70,7 +71,7 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
 
           <div className="mt-4 flex items-center gap-2 text-sm">
             <span className="text-gray-500">Vendido por:</span>
-            <a href={`/supplier/${product.supplier.id}`} className="text-brand-600 font-medium hover:underline">{product.supplier.name}</a>
+            <a href={`/supplier/${product.supplier.id}`} className="text-brand-600 font-medium hover:underline">{product.supplier.user.name}</a>
           </div>
 
           <div className="mt-6 border-t border-gray-100 pt-6">
