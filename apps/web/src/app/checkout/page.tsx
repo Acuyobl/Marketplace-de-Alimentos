@@ -4,14 +4,22 @@ import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { useRouter } from "next/navigation"
 
+type Zone = { id: string; name: string; baseRate: number; ratePerKm: number; minOrderForFree: number; estimatedDays: number }
+type CartItem = { product: { id: number; name: string; price: number; supplier?: { id: string } } }
+
 export default function Checkout() {
   const router = useRouter()
-  const [items, setItems] = useState<any[]>([])
+  const [items, setItems] = useState<CartItem[]>([])
   const [loading, setLoading] = useState(true)
   const [ordering, setOrdering] = useState(false)
   const [deliveryMethod, setDeliveryMethod] = useState("delivery")
   const [address, setAddress] = useState("")
   const [error, setError] = useState("")
+
+  const [zones, setZones] = useState<Zone[]>([])
+  const [selectedZone, setSelectedZone] = useState<Zone | null>(null)
+  const [shippingCost, setShippingCost] = useState(0)
+  const [zonesLoading, setZonesLoading] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem("token")
@@ -19,13 +27,34 @@ export default function Checkout() {
     api.get("/api/v1/cart").then(r => setItems(r.items)).catch(() => {}).finally(() => setLoading(false))
   }, [router])
 
-  const total = items.reduce((s: number, i: any) => s + Number(i.product.price) * i.quantity, 0)
+  useEffect(() => {
+    if (deliveryMethod !== "delivery" || items.length === 0) return
+    const supplierId = items[0]?.product?.supplier?.id
+    if (!supplierId) return
+    setZonesLoading(true)
+    api.get(`/api/v1/delivery/zones/${supplierId}`).then(setZones).catch(() => {}).finally(() => setZonesLoading(false))
+  }, [deliveryMethod, items])
+
+  useEffect(() => {
+    if (!selectedZone) { setShippingCost(0); return }
+    const subtotal = items.reduce((s, i) => s + Number(i.product.price), 0)
+    api.post("/api/v1/delivery/calculate", { zoneId: selectedZone.id, items: items.map(i => ({ price: i.product.price, quantity: 1 })) })
+      .then(r => setShippingCost(r.shippingCost)).catch(() => {})
+  }, [selectedZone, items])
+
+  const subtotal = items.reduce((s: number, i: any) => s + Number(i.product.price) * Number(i.quantity || 1), 0)
+  const total = subtotal + shippingCost
 
   const placeOrder = async () => {
     setOrdering(true)
     setError("")
     try {
-      const data = await api.post<any>("/api/v1/orders", { deliveryMethod, address })
+      const data = await api.post<any>("/api/v1/orders", {
+        deliveryMethod,
+        deliveryAddress: address,
+        deliveryZoneId: selectedZone?.id,
+        shippingCost,
+      })
       router.push(`/orders/${data.id}`)
     } catch (err: any) {
       setError(err.message || "Error al crear la orden")
@@ -67,15 +96,65 @@ export default function Checkout() {
             <div><p className="font-medium text-gray-900">Recoger</p><p className="text-sm text-gray-400">Pasar por el local del proveedor</p></div>
           </label>
         </div>
+
         {deliveryMethod === "delivery" && (
-          <input className="input mt-4" placeholder="Dirección de entrega" value={address} onChange={e => setAddress(e.target.value)} />
+          <div className="mt-4 space-y-4">
+            <input className="input" placeholder="Dirección de entrega" value={address} onChange={e => setAddress(e.target.value)} />
+            {zonesLoading ? (
+              <p className="text-sm text-gray-400">Cargando zonas de entrega...</p>
+            ) : zones.length > 0 ? (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Zona de entrega</label>
+                <select className="input" value={selectedZone?.id || ""} onChange={e => {
+                  const zone = zones.find(z => z.id === e.target.value)
+                  setSelectedZone(zone || null)
+                }}>
+                  <option value="">Seleccionar zona</option>
+                  {zones.map(z => (
+                    <option key={z.id} value={z.id}>
+                      {z.name} — ₡{z.baseRate.toLocaleString("es-CR")} (gratis desde ₡{z.minOrderForFree.toLocaleString("es-CR")})
+                    </option>
+                  ))}
+                </select>
+                {selectedZone && (
+                  <div className="mt-2 text-sm space-y-1">
+                    {shippingCost === 0 ? (
+                      <p className="text-green-600 font-medium">Envío gratis</p>
+                    ) : (
+                      <>
+                        <p className="text-gray-500">Costo de envío: ₡{shippingCost.toLocaleString("es-CR")}</p>
+                        {subtotal < selectedZone.minOrderForFree && (
+                          <p className="text-gray-400">Agrega ₡{(selectedZone.minOrderForFree - subtotal).toLocaleString("es-CR")} más para envío gratis</p>
+                        )}
+                      </>
+                    )}
+                    <p className="text-gray-400">Entrega estimada: {selectedZone.estimatedDays} día(s)</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400">El proveedor aún no ha configurado zonas de entrega</p>
+            )}
+          </div>
         )}
       </div>
 
       <div className="card p-6">
-        <div className="flex justify-between items-center mb-4">
-          <span className="font-semibold text-gray-900">Total</span>
-          <span className="text-2xl font-bold text-brand-600">₡{total.toLocaleString("es-CR")}</span>
+        <div className="space-y-2 mb-4">
+          <div className="flex justify-between text-sm text-gray-500">
+            <span>Subtotal</span>
+            <span>₡{subtotal.toLocaleString("es-CR")}</span>
+          </div>
+          {deliveryMethod === "delivery" && (
+            <div className="flex justify-between text-sm text-gray-500">
+              <span>Envío</span>
+              <span>{shippingCost > 0 ? `₡${shippingCost.toLocaleString("es-CR")}` : "Gratis"}</span>
+            </div>
+          )}
+          <div className="border-t pt-2 flex justify-between items-center">
+            <span className="font-semibold text-gray-900">Total</span>
+            <span className="text-2xl font-bold text-brand-600">₡{total.toLocaleString("es-CR")}</span>
+          </div>
         </div>
         {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
         <button onClick={placeOrder} disabled={ordering} className="btn-primary w-full flex items-center justify-center gap-2">

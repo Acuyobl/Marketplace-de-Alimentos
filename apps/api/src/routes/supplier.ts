@@ -67,4 +67,48 @@ router.get("/orders", async (req: Request, res: Response) => {
   return res.json({ success: true, data: items, meta: { page: pageNum, perPage: limitNum, total, totalPages: Math.ceil(total / limitNum) } })
 })
 
+router.get("/delivery-zones", async (req: Request, res: Response) => {
+  const supplier = await getSupplier(req.user!.userId)
+  if (!supplier) return res.status(403).json({ success: false, error: { code: "NOT_A_SUPPLIER", message: "No eres proveedor" } })
+
+  const zones = await prisma.supplierDeliveryZone.findMany({
+    where: { supplierId: supplier.id },
+    orderBy: { name: "asc" },
+  })
+  return res.json({ success: true, data: zones })
+})
+
+router.post("/delivery-zones", async (req: Request, res: Response) => {
+  const supplier = await getSupplier(req.user!.userId)
+  if (!supplier) return res.status(403).json({ success: false, error: { code: "NOT_A_SUPPLIER", message: "No eres proveedor" } })
+
+  const { name, baseRate, ratePerKm, minOrderForFree, estimatedDays } = req.body
+  const zone = await prisma.supplierDeliveryZone.create({
+    data: { supplierId: supplier.id, name, baseRate, ratePerKm, minOrderForFree, estimatedDays },
+  })
+  return res.status(201).json({ success: true, data: zone })
+})
+
+router.put("/delivery-zones/:id", async (req: Request, res: Response) => {
+  const supplier = await getSupplier(req.user!.userId)
+  if (!supplier) return res.status(403).json({ success: false, error: { code: "NOT_A_SUPPLIER", message: "No eres proveedor" } })
+
+  const zone = await prisma.supplierDeliveryZone.findFirst({ where: { id: req.params.id, supplierId: supplier.id } })
+  if (!zone) return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Zona no encontrada" } })
+
+  const updated = await prisma.supplierDeliveryZone.update({ where: { id: req.params.id }, data: req.body })
+  return res.json({ success: true, data: updated })
+})
+
+router.delete("/delivery-zones/:id", async (req: Request, res: Response) => {
+  const supplier = await getSupplier(req.user!.userId)
+  if (!supplier) return res.status(403).json({ success: false, error: { code: "NOT_A_SUPPLIER", message: "No eres proveedor" } })
+
+  const zone = await prisma.supplierDeliveryZone.findFirst({ where: { id: req.params.id, supplierId: supplier.id } })
+  if (!zone) return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Zona no encontrada" } })
+
+  await prisma.supplierDeliveryZone.delete({ where: { id: req.params.id } })
+  return res.json({ success: true, data: null })
+})
+
 export default router

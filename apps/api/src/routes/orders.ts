@@ -15,7 +15,7 @@ function generateOrderNumber(): string {
 }
 
 router.post("/", authenticate, async (req: Request, res: Response) => {
-  const { deliveryMethod, deliveryAddress, notes, scheduledDate } = req.body
+  const { deliveryMethod, deliveryAddress, notes, scheduledDate, deliveryZoneId, shippingCost: reqShippingCost } = req.body
 
   const cart = await prisma.cart.findUnique({
     where: { userId: req.user!.userId },
@@ -36,7 +36,7 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
   }
 
   const subtotal = cart.items.reduce((sum, i) => sum + Number(i.unitPrice) * Number(i.quantity), 0)
-  const shippingCost = deliveryMethod === "delivery" ? Math.round(subtotal * 0.08) : 0
+  const shippingCost = reqShippingCost ?? (deliveryMethod === "delivery" ? Math.round(subtotal * 0.08) : 0)
   const total = subtotal + shippingCost
   const orderNumber = generateOrderNumber()
 

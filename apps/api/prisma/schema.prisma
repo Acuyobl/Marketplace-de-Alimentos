@@ -74,15 +74,35 @@ model Supplier {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  products   Product[]
-  reviews    Review[]
-  orderItems OrderItem[]
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products      Product[]
+  reviews       Review[]
+  orderItems    OrderItem[]
   subscriptions Subscription[]
+  deliveryZones SupplierDeliveryZone[]
 
   @@index([avgRating])
   @@index([subscriptionPlan])
   @@map("Supplier")
+}
+
+model SupplierDeliveryZone {
+  id              String   @id @default(uuid())
+  supplierId      String   @map("supplier_id")
+  name            String
+  baseRate        Float    @map("base_rate")
+  ratePerKm       Float    @map("rate_per_km")
+  minOrderForFree Float    @map("min_order_for_free")
+  estimatedDays   Int      @map("estimated_days")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  orders   Order[]
+
+  @@index([supplierId])
+  @@map("SupplierDeliveryZone")
 }
 
 model Category {
@@ -225,6 +245,7 @@ model Order {
   notes           String?
   deliveryMethod  String    @map("delivery_method")
   deliveryAddress String?   @map("delivery_address")
+  deliveryZoneId  String?   @map("delivery_zone_id")
   deliveryLat     Float?    @map("delivery_lat")
   deliveryLng     Float?    @map("delivery_lng")
   scheduledDate   DateTime? @map("scheduled_date")
@@ -235,10 +256,11 @@ model Order {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  user   User        @relation(fields: [userId], references: [id])
-  items  OrderItem[]
-  payments Payment[]
-  reviews Review[]
+  user         User                   @relation(fields: [userId], references: [id])
+  items        OrderItem[]
+  payments     Payment[]
+  reviews      Review[]
+  deliveryZone SupplierDeliveryZone?   @relation(fields: [deliveryZoneId], references: [id])
 
   @@index([userId])
   @@index([status])

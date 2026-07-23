@@ -46,6 +46,7 @@ export default function Supplier() {
         {[
           { href: "/supplier/products", label: "Mis productos", desc: "Gestionar catálogo", color: "border-l-brand-500" },
           { href: "/supplier/orders", label: "Pedidos", desc: "Ver pedidos recibidos", color: "border-l-warm-500" },
+          { href: "/supplier/delivery-zones", label: "Zonas de entrega", desc: "Configurar delivery", color: "border-l-blue-500" },
         ].map(link => (
           <a key={link.href} href={link.href} className={`card p-5 border-l-4 ${link.color} group`}>
             <p className="font-semibold text-gray-900 group-hover:text-brand-600 transition-colors">{link.label}</p>
