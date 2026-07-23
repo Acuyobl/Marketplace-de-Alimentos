@@ -11,7 +11,7 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState("")
 
-  const fetch = () => { api.get(`/api/admin/orders${filter ? `?status=${filter}` : ""}`).then(r => setOrders(r.data)).catch(() => {}) }
+  const fetch = () => { api.get(`/api/v1/admin/orders${filter ? `?status=${filter}` : ""}`).then(r => setOrders(r)).catch(() => {}) }
   useEffect(() => { fetch() }, [filter])
 
   const updateStatus = async (id: number, status: string) => {

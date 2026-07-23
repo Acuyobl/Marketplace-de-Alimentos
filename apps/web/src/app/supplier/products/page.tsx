@@ -16,16 +16,16 @@ export default function SupplierProducts() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    api.get("/api/categories").then(r => setCategories(r.data)).catch(() => {})
-    api.get("/api/supplier/products").then(r => setProducts(r.data)).catch(() => {})
+    api.get("/api/v1/categories").then(r => setCategories(r)).catch(() => {})
+    api.get("/api/v1/supplier/products").then(r => setProducts(r)).catch(() => {})
   }, [router])
 
   const createProduct = async (e: React.FormEvent) => {
     e.preventDefault()
-    await api.post("/api/products", { ...form, price: Number(form.price), stock: Number(form.stock), categoryId: Number(form.categoryId) })
+    await api.post("/api/v1/products", { ...form, price: Number(form.price), stock: Number(form.stock), categoryId: Number(form.categoryId) })
     setShowForm(false)
     setForm({ name: "", description: "", price: "", categoryId: "", stock: "", unit: "kg" })
-    api.get("/api/supplier/products").then(r => setProducts(r.data)).catch(() => {})
+    api.get("/api/v1/supplier/products").then(r => setProducts(r)).catch(() => {})
   }
 
   return (

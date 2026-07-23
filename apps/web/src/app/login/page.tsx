@@ -16,12 +16,12 @@ export default function Login() {
     setLoading(true)
     setError("")
     try {
-      const { data } = await api.post("/api/auth/login", { email, password })
+      const data = await api.auth.login(email, password)
       localStorage.setItem("token", data.token)
       localStorage.setItem("user", JSON.stringify(data.user))
       router.push("/")
     } catch (err: any) {
-      setError(err.response?.data?.error || "Error al iniciar sesión")
+      setError(err.message || "Error al iniciar sesión")
     } finally { setLoading(false) }
   }
 

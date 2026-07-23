@@ -9,7 +9,7 @@ export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
 
   useEffect(() => {
-    api.get("/api/products?limit=100").then(r => setProducts(r.data)).catch(() => {})
+    api.get("/api/v1/products?limit=100").then(r => setProducts(r)).catch(() => {})
   }, [])
 
   return (

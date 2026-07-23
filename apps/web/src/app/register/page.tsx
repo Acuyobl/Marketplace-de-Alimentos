@@ -15,12 +15,12 @@ export default function Register() {
     setLoading(true)
     setError("")
     try {
-      const { data } = await api.post("/api/auth/register", form)
+      const data = await api.auth.register(form)
       localStorage.setItem("token", data.token)
       localStorage.setItem("user", JSON.stringify(data.user))
       router.push("/")
     } catch (err: any) {
-      setError(err.response?.data?.error || "Error al registrarse")
+      setError(err.message || "Error al registrarse")
     } finally { setLoading(false) }
   }
 

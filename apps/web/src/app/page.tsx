@@ -17,7 +17,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    api.get("/api/categories").then(res => setCategories(res.data)).catch(() => {})
+    api.get("/api/v1/categories").then(res => setCategories(res)).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function Home() {
     const params = new URLSearchParams()
     if (search) params.set("search", search)
     if (selectedCat) params.set("categoryId", String(selectedCat))
-    api.get(`/api/products?${params}`).then(res => setProducts(res.data)).catch(() => {})
+    api.get(`/api/v1/products?${params}`).then(res => setProducts(res)).catch(() => {})
       .finally(() => setLoading(false))
   }, [search, selectedCat])
 

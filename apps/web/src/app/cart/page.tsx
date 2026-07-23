@@ -16,18 +16,22 @@ export default function Cart() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    api.get("/api/cart").then(r => setItems(r.data)).catch(() => {}).finally(() => setLoading(false))
+    api.get("/api/v1/cart").then(r => setItems(r.items)).catch(() => {}).finally(() => setLoading(false))
   }, [router])
 
   const updateQty = async (productId: number, quantity: number) => {
+    const item = items.find(i => i.product.id === productId)
+    if (!item) return
     if (quantity < 1) return removeItem(productId)
-    await api.put("/api/cart", { productId, quantity })
-    setItems(prev => prev.map(i => i.product.id === productId ? { ...i, quantity } : i))
+    await api.patch(`/api/v1/cart/items/${item.id}`, { quantity })
+    setItems(prev => prev.map(i => i.id === item.id ? { ...i, quantity } : i))
   }
 
   const removeItem = async (productId: number) => {
-    await api.delete(`/api/cart/${productId}`)
-    setItems(prev => prev.filter(i => i.product.id !== productId))
+    const item = items.find(i => i.product.id === productId)
+    if (!item) return
+    await api.delete(`/api/v1/cart/items/${item.id}`)
+    setItems(prev => prev.filter(i => i.id !== item.id))
   }
 
   const total = items.reduce((s, i) => s + Number(i.product.price) * i.quantity, 0)

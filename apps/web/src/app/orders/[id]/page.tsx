@@ -20,15 +20,15 @@ export default function OrderDetail({ params }: { params: { id: string } }) {
   const [order, setOrder] = useState<Order | null>(null)
   const [cancelling, setCancelling] = useState(false)
 
-  useEffect(() => { api.get(`/api/orders/${params.id}`).then(r => setOrder(r.data)).catch(() => {}) }, [params.id])
+  useEffect(() => { api.get<any>(`/api/v1/orders/${params.id}`).then(r => setOrder(r)).catch(() => {}) }, [params.id])
 
   const cancelOrder = async () => {
     if (!confirm("¿Cancelar esta orden?")) return
     setCancelling(true)
     try {
-      await api.patch(`/api/orders/${params.id}/cancel`)
-      const { data } = await api.get(`/api/orders/${params.id}`)
-      setOrder(data)
+      await api.patch(`/api/v1/orders/${params.id}/cancel`)
+      const orderData = await api.get<any>(`/api/orders/${params.id}`)
+      setOrder(orderData)
     } finally { setCancelling(false) }
   }
 

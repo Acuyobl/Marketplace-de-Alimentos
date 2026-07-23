@@ -9,7 +9,7 @@ export default function Admin() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return
-    api.get("/api/admin/reports/sales").then(r => setReports(r.data)).catch(() => {})
+    api.get("/api/v1/admin/reports/sales").then(r => setReports(r)).catch(() => {})
   }, [])
 
   return (

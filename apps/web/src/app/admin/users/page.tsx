@@ -8,7 +8,7 @@ type User = { id: number; name: string; email: string; role: string; active: boo
 export default function AdminUsers() {
   const [users, setUsers] = useState<User[]>([])
 
-  useEffect(() => { api.get("/api/admin/users").then(r => setUsers(r.data)).catch(() => {}) }, [])
+  useEffect(() => { api.get("/api/v1/admin/users").then(r => setUsers(r)).catch(() => {}) }, [])
 
   const toggleActive = async (id: number, active: boolean) => {
     await api.patch(`/api/admin/users/${id}`, { active: !active })

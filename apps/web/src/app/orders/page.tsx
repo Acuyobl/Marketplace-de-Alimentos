@@ -19,7 +19,7 @@ export default function Orders() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    api.get("/api/orders").then(r => setOrders(r.data)).catch(() => {}).finally(() => setLoading(false))
+    api.get("/api/v1/orders").then(r => setOrders(r)).catch(() => {}).finally(() => setLoading(false))
   }, [router])
 
   if (loading) return <div className="max-w-3xl mx-auto px-4 py-16"><div className="card p-8 animate-pulse space-y-4"><div className="bg-gray-200 rounded h-6 w-1/3" /><div className="bg-gray-200 rounded h-16" /><div className="bg-gray-200 rounded h-16" /></div></div>

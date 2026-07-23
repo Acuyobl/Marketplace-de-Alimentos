@@ -16,7 +16,7 @@ export default function Checkout() {
   useEffect(() => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    api.get("/api/cart").then(r => setItems(r.data)).catch(() => {}).finally(() => setLoading(false))
+    api.get("/api/v1/cart").then(r => setItems(r.items)).catch(() => {}).finally(() => setLoading(false))
   }, [router])
 
   const total = items.reduce((s: number, i: any) => s + Number(i.product.price) * i.quantity, 0)
@@ -25,10 +25,10 @@ export default function Checkout() {
     setOrdering(true)
     setError("")
     try {
-      const { data } = await api.post("/api/orders", { deliveryMethod, address })
+      const data = await api.post<any>("/api/v1/orders", { deliveryMethod, address })
       router.push(`/orders/${data.id}`)
     } catch (err: any) {
-      setError(err.response?.data?.error || "Error al crear la orden")
+      setError(err.message || "Error al crear la orden")
     } finally {
       setOrdering(false)
     }

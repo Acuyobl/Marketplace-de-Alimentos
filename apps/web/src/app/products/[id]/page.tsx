@@ -16,13 +16,13 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
   const [user, setUser] = useState<any>(null)
   const router = useRouter()
 
-  useEffect(() => { api.get(`/api/products/${params.id}`).then(r => setProduct(r.data)) }, [params.id])
+  useEffect(() => { api.get(`/api/v1/products/${params.id}`).then(r => setProduct(r)) }, [params.id])
   useEffect(() => { const t = localStorage.getItem("token"); if (t) setUser({}) }, [])
 
   const addToCart = async () => {
     const token = localStorage.getItem("token")
     if (!token) return router.push("/login")
-    await api.post("/api/cart", { productId: Number(params.id), quantity: qty })
+    await api.post("/api/v1/cart/items", { productId: Number(params.id), quantity: qty })
     setAdded(true)
     setTimeout(() => setAdded(false), 2000)
   }
