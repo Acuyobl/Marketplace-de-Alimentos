@@ -69,6 +69,8 @@ router.get("/:slug", async (req: Request, res: Response) => {
   return res.json({ success: true, data: product })
 })
 
+const PLAN_LIMITS: Record<string, number> = { free: 20, basico: 50, pro: -1, enterprise: -1 }
+
 router.post("/", authenticate, async (req: Request, res: Response) => {
   const supplier = await prisma.supplier.findUnique({ where: { userId: req.user!.userId } })
   if (!supplier) {
@@ -76,6 +78,17 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
       success: false,
       error: { code: "NOT_A_SUPPLIER", message: "Solo proveedores pueden crear productos" },
     })
+  }
+
+  const maxProducts = PLAN_LIMITS[supplier.subscriptionPlan] ?? 20
+  if (maxProducts !== -1) {
+    const productCount = await prisma.product.count({ where: { supplierId: supplier.id } })
+    if (productCount >= maxProducts) {
+      return res.status(403).json({
+        success: false,
+        error: { code: "PLAN_LIMIT", message: `Tu plan ${supplier.subscriptionPlan} permite máximo ${maxProducts} productos. Actualiza tu plan.` },
+      })
+    }
   }
 
   const { name, slug, categoryId, price, unitType, description, stock, sku, barcode, unitValue, minOrderQty, maxOrderQty } = req.body
