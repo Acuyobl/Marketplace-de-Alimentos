@@ -18,10 +18,12 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
   const [added, setAdded] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [reviews, setReviews] = useState<ReviewData | null>(null)
+  const [similar, setSimilar] = useState<any[]>([])
   const router = useRouter()
 
   useEffect(() => { api.get(`/api/v1/products/${params.id}`).then(r => setProduct(r)) }, [params.id])
   useEffect(() => { api.get(`/api/v1/reviews/product/${params.id}`).then(setReviews).catch(() => {}) }, [params.id])
+  useEffect(() => { api.get(`/api/v1/compare/similar/${params.id}`).then(r => setSimilar(r.similar || [])).catch(() => {}) }, [params.id])
   useEffect(() => { const t = localStorage.getItem("token"); if (t) setUser({}) }, [])
 
   const addToCart = async () => {
@@ -110,6 +112,30 @@ export default function ProductDetail({ params }: { params: { id: string } }) {
           </div>
         </div>
       </div>
+
+      {similar.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-bold text-gray-900 mb-6">Comparar precios</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {similar.map(p => (
+              <a key={p.id} href={`/products/${p.id}`} className="card p-3 group">
+                <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl h-24 flex items-center justify-center mb-2 overflow-hidden">
+                  {p.images?.[0] ? (
+                    <img src={p.images[0].url} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  ) : (
+                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                  )}
+                </div>
+                <p className="font-medium text-sm text-gray-900 truncate group-hover:text-brand-600 transition-colors">{p.name}</p>
+                <p className="text-xs text-gray-400 truncate">{p.supplier?.user?.name}</p>
+                <p className="font-bold text-brand-600 mt-1">₡{Number(p.price).toLocaleString("es-CR")}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="text-xl font-bold text-gray-900 mb-6">

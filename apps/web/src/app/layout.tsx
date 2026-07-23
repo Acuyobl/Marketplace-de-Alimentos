@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </a>
               <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-gray-600">
                 <a href="/" className="hover:text-brand-600 transition-colors">Productos</a>
+                <a href="/compare" className="hover:text-brand-600 transition-colors">Comparar</a>
                 <a href="/cart" className="hover:text-brand-600 transition-colors">Carrito</a>
                 <a href="/orders" className="hover:text-brand-600 transition-colors">Órdenes</a>
                 <a href="/supplier" className="hover:text-brand-600 transition-colors">Vender</a>
